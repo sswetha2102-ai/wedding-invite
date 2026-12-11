@@ -1,0 +1,27 @@
+name: Expire temporary website
+
+on:
+  schedule:
+    - cron: "50 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+
+jobs:
+  expire:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.name == 'wedding-invite'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disable GitHub Pages after 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPIRES_AT: "2027-01-10T08:50:00Z"
+        run: |
+          expiration=$(date -u -d "$EXPIRES_AT" +%s)
+          if (( $(date -u +%s) < expiration )); then
+            echo "Website remains active until $EXPIRES_AT."
+            exit 0
+          fi
+          gh api --method DELETE "repos/${GITHUB_REPOSITORY}/pages"
